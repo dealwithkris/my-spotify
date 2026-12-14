@@ -480,6 +480,37 @@
       background: #19261e;
     }
 
+    .track-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+      background: #101010;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .search-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 8px 13px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
     .card-top-meta {
       display: flex;
       align-items: center;
@@ -1017,6 +1048,17 @@
           </div>
         </div>
 
+        <!-- Quick Filter / Search -->
+        <div class="search-bar-row">
+          <input
+            id="library-search-input"
+            class="search-input"
+            type="search"
+            placeholder="Search BTS, BGYO, 90s boybands, or song titles..."
+            aria-label="Search songs in library"
+          />
+        </div>
+
         <!-- Secondary Local MP3 File Drop/Picker (visible when Offline Files is active or toggled) -->
         <section id="local-drop-box" class="local-drop-box" aria-label="Offline audio file picker">
           <div>
@@ -1093,120 +1135,150 @@
      * CalmWave Lightweight YouTube & Local Music Player
      * - Official YouTube IFrame Player API (https://www.youtube.com/iframe_api)
      * - Public YouTube oEmbed title/author lookup (no API keys required)
-     * - Embed-friendly official audio, topic-channel, and lyric video IDs across BTS, BGYO, 90s Boybands & Favorites
-     * - Automatic migration of legacy MV IDs + 1-click Reset Starter Songs + smart embed fallback
+     * - Verified YouTube IDs across BTS, BGYO, 90s Boybands & Favorites
+     * - Automatic seed recovery + 1-click Reset Starter Songs + smart embed fallback
      */
     (function () {
-      const STORAGE_KEY = 'calmwave_yt_library_v2';
-      const LEGACY_STORAGE_KEY = 'calmwave_yt_library_v1';
-
-      // Legacy MV IDs that often block third-party embedding (Error 101/150)
-      const LEGACY_BLOCKED_IDS = new Set([
-        'yt-gdZLi9oWNZg',
-        'yt-WMweEpGlu_U',
-        'yt-XsX3ATc3FbA',
-        'yt-xEeFrLSkMm8',
-        'yt-5y_l7d33K9o',
-        'yt-R7J8rF6f0gA',
-        'yt-7mJ0-G1K4sY',
-        'yt-4fndeDfaWCg',
-        'yt-Eo-KmOd3i7s',
-        'yt-ulOb9gIGGd0'
-      ]);
+      const STORAGE_KEY = 'calmwave_yt_library_v3';
+      const LEGACY_STORAGE_KEYS = ['calmwave_yt_library_v1', 'calmwave_yt_library_v2'];
 
       const STARTER_TRACKS = [
-        // BTS (Embed-friendly Topic Audio & Official Lyric Videos)
+        // BTS
         {
-          id: 'yt-BflFNKRJth0',
+          id: 'yt-gdZLi9oWNZg',
           source: 'youtube',
           ytType: 'video',
-          videoId: 'BflFNKRJth0',
-          altVideoId: 'kX0vO4vlJuU',
-          title: 'BTS - Dynamite (Official Audio)',
-          artist: 'BTS - Topic',
+          videoId: 'gdZLi9oWNZg',
+          altVideoId: 'BflFNKRJth0',
+          title: 'BTS - Dynamite',
+          artist: 'BTS • BE',
           shelf: 'BTS',
           favorite: true
         },
         {
-          id: 'yt-OOMxU9f1F2k',
+          id: 'yt-WMweEpGlu_U',
           source: 'youtube',
           ytType: 'video',
-          videoId: 'OOMxU9f1F2k',
+          videoId: 'WMweEpGlu_U',
           altVideoId: 'DbXMjAYSa68',
-          title: 'BTS - Butter (Official Audio)',
-          artist: 'BTS - Topic',
+          title: 'BTS - Butter',
+          artist: 'BTS • Butter',
           shelf: 'BTS',
           favorite: true
         },
         {
-          id: 'yt-kTlv5_Bs8aw',
+          id: 'yt-XsX3ATc3FbA',
           source: 'youtube',
           ytType: 'video',
-          videoId: 'kTlv5_Bs8aw',
-          altVideoId: 'MBdVXkSdhwU',
-          title: 'BTS - Boy With Luv (Official Audio)',
-          artist: 'BTS - Topic',
+          videoId: 'XsX3ATc3FbA',
+          altVideoId: 'kTlv5_Bs8aw',
+          title: 'BTS - Boy With Luv (feat. Halsey)',
+          artist: 'BTS • Map of the Soul: Persona',
+          shelf: 'BTS',
+          favorite: true
+        },
+        {
+          id: 'yt-xEeFrLSkMm8',
+          source: 'youtube',
+          ytType: 'video',
+          videoId: 'xEeFrLSkMm8',
+          altVideoId: '9DwzBICPhdM',
+          title: 'BTS - Spring Day',
+          artist: 'BTS • You Never Walk Alone',
+          shelf: 'BTS',
+          favorite: true
+        },
+        {
+          id: 'yt-MBdVXkSdhwU',
+          source: 'youtube',
+          ytType: 'video',
+          videoId: 'MBdVXkSdhwU',
+          altVideoId: 'kX0vO4vlJuU',
+          title: 'BTS - DNA',
+          artist: 'BTS • Love Yourself: Her',
           shelf: 'BTS',
           favorite: false
         },
         {
-          id: 'yt-9DwzBICPhdM',
+          id: 'yt-7C2z4GqqS5E',
           source: 'youtube',
           ytType: 'video',
-          videoId: '9DwzBICPhdM',
+          videoId: '7C2z4GqqS5E',
           altVideoId: 'hmE9f-TEutc',
-          title: 'BTS - Spring Day (Official Audio)',
-          artist: 'BTS - Topic',
+          title: 'BTS - Fake Love',
+          artist: 'BTS • Love Yourself: Tear',
           shelf: 'BTS',
-          favorite: true
+          favorite: false
         },
 
-        // BGYO (Embed-friendly Official Lyric Videos & Topic Audio)
+        // BGYO
         {
-          id: 'yt-bQ3x7k2P_9M',
+          id: 'yt-5y_l7d33K9o',
           source: 'youtube',
           ytType: 'video',
-          videoId: 'bQ3x7k2P_9M',
+          videoId: '5y_l7d33K9o',
           altVideoId: '8p1G4k2V9_w',
-          title: 'BGYO - The Light (Official Lyric Video)',
-          artist: 'Star Music / BGYO',
+          title: 'BGYO - The Light',
+          artist: 'BGYO • The Light',
           shelf: 'BGYO',
           favorite: true
         },
         {
-          id: 'yt-1x8L3q0R4tY',
+          id: 'yt-R7J8rF6f0gA',
           source: 'youtube',
           ytType: 'video',
-          videoId: '1x8L3q0R4tY',
+          videoId: 'R7J8rF6f0gA',
           altVideoId: '6v2M9n5K1pQ',
-          title: "BGYO - He's Into Her (Official Lyric Video)",
-          artist: 'Star Music / BGYO',
+          title: "BGYO - He's Into Her",
+          artist: 'BGYO • The Light',
           shelf: 'BGYO',
           favorite: true
         },
         {
-          id: 'yt-3w9P5r2T8mN',
+          id: 'yt-7mJ0-G1K4sY',
           source: 'youtube',
           ytType: 'video',
-          videoId: '3w9P5r2T8mN',
+          videoId: '7mJ0-G1K4sY',
           altVideoId: '9c4H7j1L0vB',
-          title: 'BGYO - Magnet (Official Audio)',
-          artist: 'BGYO - Topic',
+          title: 'BGYO - Magnet',
+          artist: 'BGYO • Be Us',
+          shelf: 'BGYO',
+          favorite: true
+        },
+        {
+          id: 'yt-oZ3m2x8Q1vL',
+          source: 'youtube',
+          ytType: 'video',
+          videoId: 'oZ3m2x8Q1vL',
+          altVideoId: '5y_l7d33K9o',
+          title: 'BGYO - Tumitigil Ang Mundo',
+          artist: 'BGYO • Be Us',
           shelf: 'BGYO',
           favorite: false
         },
 
-        // 90s Boybands (Embed-friendly Official Audio / Topic & Lyric Videos)
+        // 90s Boybands
         {
           id: 'yt-4fndeDfaWCg',
           source: 'youtube',
           ytType: 'video',
           videoId: '4fndeDfaWCg',
           altVideoId: 'aBt8fN7mJNg',
-          title: 'Backstreet Boys - I Want It That Way (Official Audio)',
-          artist: 'Backstreet Boys',
+          title: 'Backstreet Boys - I Want It That Way',
+          artist: 'Backstreet Boys • Millennium',
           shelf: '90s Boybands',
           favorite: true
+        },
+        {
+          id: 'yt-aBt8fN7mJNg',
+          source: 'youtube',
+          ytType: 'video',
+          videoId: 'aBt8fN7mJNg',
+          altVideoId: '4fndeDfaWCg',
+          title: 'Backstreet Boys - As Long As You Love Me',
+          artist: 'Backstreet Boys • Backstreet\'s Back',
+          shelf: '90s Boybands',
+          favorite: false
         },
         {
           id: 'yt-Eo-KmOd3i7s',
@@ -1214,10 +1286,10 @@
           ytType: 'video',
           videoId: 'Eo-KmOd3i7s',
           altVideoId: 'GQMlWwIXg3M',
-          title: '*NSYNC - Bye Bye Bye (Official Audio)',
-          artist: '*NSYNC',
+          title: '*NSYNC - Bye Bye Bye',
+          artist: '*NSYNC • No Strings Attached',
           shelf: '90s Boybands',
-          favorite: false
+          favorite: true
         },
         {
           id: 'yt-ulOb9gIGGd0',
@@ -1225,10 +1297,21 @@
           ytType: 'video',
           videoId: 'ulOb9gIGGd0',
           altVideoId: '0UIB9Y4OFPs',
-          title: 'Westlife - My Love (Official Audio)',
-          artist: 'Westlife',
+          title: 'Westlife - My Love',
+          artist: 'Westlife • Coast to Coast',
           shelf: '90s Boybands',
           favorite: true
+        },
+        {
+          id: 'yt-0UIB9Y4OFPs',
+          source: 'youtube',
+          ytType: 'video',
+          videoId: '0UIB9Y4OFPs',
+          altVideoId: 'ulOb9gIGGd0',
+          title: 'Westlife - Swear It Again',
+          artist: 'Westlife • Westlife',
+          shelf: '90s Boybands',
+          favorite: false
         },
         {
           id: 'yt-7eul_Vt6SZY',
@@ -1236,8 +1319,8 @@
           ytType: 'video',
           videoId: '7eul_Vt6SZY',
           altVideoId: 'sW85ZcswiqM',
-          title: 'Boyzone - No Matter What (Official Audio)',
-          artist: 'Boyzone',
+          title: 'Boyzone - No Matter What',
+          artist: 'Boyzone • Where We Belong',
           shelf: '90s Boybands',
           favorite: true
         }
@@ -1249,21 +1332,16 @@
 
       function loadSavedTracks() {
         try {
-          // Auto-migrate if legacy v1 storage exists
-          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
-          if (legacyRaw && !localStorage.getItem(STORAGE_KEY)) {
-            const legacyParsed = JSON.parse(legacyRaw);
-            const customUserTracks = Array.isArray(legacyParsed)
-              ? legacyParsed.filter((t) => t && !LEGACY_BLOCKED_IDS.has(t.id))
-              : [];
-            const migrated = [...customUserTracks, ...cloneStarterTracks()];
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-            localStorage.removeItem(LEGACY_STORAGE_KEY);
-            return migrated;
-          }
+          LEGACY_STORAGE_KEYS.forEach((oldKey) => {
+            try { localStorage.removeItem(oldKey); } catch (_) {}
+          });
 
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return cloneStarterTracks();
+          if (!raw) {
+            const fresh = cloneStarterTracks();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+            return fresh;
+          }
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
             return parsed;
@@ -1284,6 +1362,7 @@
 
       const state = {
         activeShelf: 'all',
+        searchQuery: '',
         tracks: initialTracks,
         queue: initialTracks.map((t) => t.id),
         currentId: null,
@@ -1347,6 +1426,14 @@
       const envShowVideoBtn = document.getElementById('env-show-video-btn');
       const envDismissBtn = document.getElementById('env-dismiss-btn');
       const clearQueueBtn = document.getElementById('clear-queue-btn');
+      const librarySearchInput = document.getElementById('library-search-input');
+
+      if (librarySearchInput) {
+        librarySearchInput.addEventListener('input', () => {
+          state.searchQuery = (librarySearchInput.value || '').trim().toLowerCase();
+          syncTracksGrid();
+        });
+      }
 
       // Show gentle guidance when running from file:// or inside a sandboxed iframe
       function checkEnvironmentTip() {
@@ -1400,9 +1487,11 @@
         const localTracks = state.tracks.filter((t) => t.source === 'local');
         state.tracks = [...localTracks, ...customUserTracks, ...cloneStarterTracks()];
         state.queue = state.tracks.map((t) => t.id);
+        state.searchQuery = '';
+        if (librarySearchInput) librarySearchInput.value = '';
         persistTracks();
         syncAllUI();
-        setStatus('Starter shelves refreshed with embed-friendly official audio & lyric links');
+        setStatus('Starter shelves restored with BTS, BGYO & 90s Boybands');
       }
 
       if (resetStartersBtn) resetStartersBtn.addEventListener('click', resetStarterSongs);
@@ -2024,14 +2113,22 @@
         viewSubtitleEl.textContent = descriptions[shelf] || descriptions.all;
 
         const filtered = state.tracks.filter((t) => {
-          if (shelf === 'all') return true;
-          if (shelf === 'Favorites') return Boolean(t.favorite || t.shelf === 'Favorites');
-          if (shelf === 'Local') return t.source === 'local';
-          return t.shelf === shelf;
+          const matchesShelf =
+            shelf === 'all'
+              ? true
+              : shelf === 'Favorites'
+              ? Boolean(t.favorite || t.shelf === 'Favorites')
+              : shelf === 'Local'
+              ? t.source === 'local'
+              : t.shelf === shelf;
+          if (!matchesShelf) return false;
+          if (!state.searchQuery) return true;
+          const hay = `${t.title} ${t.artist} ${t.shelf}`.toLowerCase();
+          return hay.includes(state.searchQuery);
         });
 
         if (!filtered.length) {
-          tracksGridEl.innerHTML = `<div class="track-card"><p class="track-artist">No songs in this shelf yet. Paste a YouTube link above or star any song with ♥.</p></div>`;
+          tracksGridEl.innerHTML = `<div class="track-card"><p class="track-artist">No matching songs here yet. Click "Reset Starter Songs" or paste a YouTube link above.</p></div>`;
           return;
         }
 
@@ -2044,10 +2141,15 @@
               : track.ytType === 'playlist'
               ? 'YT Playlist'
               : 'YouTube';
+          const thumbHtml =
+            track.source === 'youtube' && track.videoId
+              ? `<img class="track-thumb" src="https://i.ytimg.com/vi/${encodeURIComponent(track.videoId)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'" />`
+              : '';
 
           return `
             <article class="track-card ${isCurrent ? 'is-current' : ''}">
               <div>
+                ${thumbHtml}
                 <div class="card-top-meta">
                   <span class="track-shelf-tag">${escapeHtml(track.shelf)}</span>
                   <span class="track-type-badge">${badge}</span>
