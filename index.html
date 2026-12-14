@@ -1408,6 +1408,63 @@
       if (resetStartersBtn) resetStartersBtn.addEventListener('click', resetStarterSongs);
       if (headerResetBtn) headerResetBtn.addEventListener('click', resetStarterSongs);
 
+      // =========================================================================
+      // Utility Helpers & YouTube URL Parsing
+      // =========================================================================
+      function getTrackById(id) {
+        return state.tracks.find((t) => t.id === id) || null;
+      }
+
+      function formatClock(sec) {
+        if (!isFinite(sec) || sec <= 0) return '0:00';
+        const s = Math.floor(sec);
+        const mins = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${mins}:${rem < 10 ? '0' : ''}${rem}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function parseYouTubeInput(rawInput) {
+        const trimmed = (rawInput || '').trim();
+        if (!trimmed) return null;
+
+        // Direct 11-character video ID
+        if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+          return { ytType: 'video', videoId: trimmed, playlistId: null };
+        }
+
+        let urlObj;
+        try {
+          urlObj = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+        } catch (_) {
+          return null;
+        }
+
+        const host = urlObj.hostname.replace(/^www\./i, '').toLowerCase();
+        const isYtHost =
+          host === 'youtu.be' ||
+          host === 'youtube.com' ||
+          host === 'm.youtube.com' ||
+          host === 'music.youtube.com';
+
+        if (!isYtHost) return null;
+
+        const listId = urlObj.searchParams.get('list');
+        let videoId = urlObj.searchParams.get('v');
+
+        if (!videoId && host === 'youtu.be') {
+          const seg = urlObj.pathname.split('/').filter(Boolean)[0];
+          if (seg && /^[a-zA-Z0-9_-]{11}$/.test(seg)) videoId = seg;
+        }
+
         if (!videoId && (urlObj.pathname.startsWith('/shorts/') || urlObj.pathname.startsWith('/embed/') || urlObj.pathname.startsWith('/live/'))) {
           const seg = urlObj.pathname.split('/').filter(Boolean)[1];
           if (seg && /^[a-zA-Z0-9_-]{11}$/.test(seg)) videoId = seg;
@@ -1538,7 +1595,7 @@
         ytPlayer = new YT.Player('yt-player-mount', {
           height: '100%',
           width: '100%',
-          videoId: firstYt ? firstYt.videoId : 'gdZLi9oWNZg',
+          videoId: firstYt ? firstYt.videoId : 'BflFNKRJth0',
           playerVars: {
             autoplay: 0,
             controls: 1,
@@ -1548,6 +1605,28 @@
           },
           events: {
             onReady: function () {
+              ytApiReady = true;
+              ytPlayer.setVolume(state.volume);
+              if (pendingYtTrack) {
+                const queued = pendingYtTrack;
+                pendingYtTrack = null;
+                loadTrackIntoYouTube(queued);
+              }
+            },
+            onStateChange: function (event) {
+              if (!event || !window.YT) return;
+              if (event.data === YT.PlayerState.PLAYING) {
+                state.isPlaying = true;
+                syncPlayerBar();
+                syncTracksGrid();
+              } else if (event.data === YT.PlayerState.PAUSED) {
+                state.isPlaying = false;
+                syncPlayerBar();
+                syncTracksGrid();
+              } else if (event.data === YT.PlayerState.ENDED) {
+                handleTrackEnded();
+              }
+            },
             onError: function (event) {
               const errCode = event && event.data;
               const cur = getTrackById(state.currentId);
